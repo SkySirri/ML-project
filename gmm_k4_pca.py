@@ -9,12 +9,14 @@ import pandas as pd
 from matplotlib.colors import to_rgb
 from matplotlib.lines import Line2D
 from matplotlib.patches import Ellipse
+from scipy.spatial.distance import cdist
 
 import gmm_em as g
 
 K = 4
 MASS = 0.85           # probability mass inside each ellipse
 MAX_POINTS = 8000     # training rows drawn (all rows are used for fitting)
+SILHOUETTE_SAMPLE = 10000  # training rows used for the silhouette score
 NAMES = ["gmm_train", "gmm_validate", "gmm_test"]
 COLORS = ["#257de0", "#f2a600", "#008a17", "#ee7fac"]  # checked for color-blind separation
 MARKERS = ["o", "s", "^", "D"]                         # so color is not the only cue
@@ -38,6 +40,36 @@ def load_data():
             df[c] = df[c].astype(float) + noise.uniform(-steps[c] / 2, steps[c] / 2, len(df))
         frames[name] = df
     return frames
+
+
+def silhouette_values(X, labels, sample_size=SILHOUETTE_SAMPLE):
+    """Silhouette value of each row in a random sample (Euclidean distance).
+
+    Returns the values and the cluster label of each sampled row. Distances are
+    computed within the sample only, because the cost grows with its size squared.
+    """
+    rng = np.random.default_rng(g.SEED)
+    idx = rng.choice(len(X), size=min(sample_size, len(X)), replace=False)
+    S, own = X[idx], labels[idx]
+    present, own_col = np.unique(own, return_inverse=True)
+    if len(present) < 2:
+        raise ValueError("Silhouette score needs at least two non-empty clusters")
+    onehot = np.eye(len(present))[own_col]
+    counts = onehot.sum(axis=0)
+
+    # sums[i, j] = total distance from sampled row i to all sampled rows in cluster j
+    sums = np.vstack([cdist(S[start:start + 1000], S) @ onehot
+                      for start in range(0, len(S), 1000)])
+    rows = np.arange(len(S))
+    own_count = counts[own_col]
+    a = sums[rows, own_col] / np.maximum(own_count - 1, 1)  # mean distance within own cluster
+    other = sums / counts
+    other[rows, own_col] = np.inf
+    b = other.min(axis=1)                                   # mean distance to nearest other cluster
+    largest = np.maximum(a, b)
+    s = np.divide(b - a, largest, out=np.zeros_like(a), where=largest > 0)
+    s[own_count == 1] = 0                                   # convention for one-member clusters
+    return s, own
 
 
 def pca_2d(X):
@@ -102,7 +134,7 @@ def plot(X, resp, params):
     ax.autoscale_view()
     ax.set_xlabel(f"PC1 ({explained[0]:.1%} of variance)")
     ax.set_ylabel(f"PC2 ({explained[1]:.1%} of variance)")
-    ax.set_title(f"GMM with K={K}")
+    ax.set_title(f"GMM with K={K}: training data on the first two principal components")
     ax.grid(color="#e7e7e7", linewidth=0.8)
     ax.set_axisbelow(True)
     ax.spines[["top", "right"]].set_visible(False)
@@ -146,7 +178,15 @@ def main():
              covariances=params["covs"], columns=np.array(prep["columns"], dtype=str),
              scale_mean=prep["mean"].to_numpy(), scale_std=prep["std"].to_numpy())
 
-    plot(X_train, g.e_step(X_train, params)[0], params)
+    resp_train = g.e_step(X_train, params)[0]
+    s, sampled_labels = silhouette_values(X_train, resp_train.argmax(axis=1))
+    print(f"\nSilhouette score ({len(s)} sampled training rows, {d} features): {s.mean():.3f}")
+    for k in np.unique(sampled_labels):
+        members = s[sampled_labels == k]
+        print(f"  cluster {k}: mean {members.mean():.3f}, below zero {np.mean(members < 0):.1%}, "
+              f"sampled rows {len(members)}")
+
+    plot(X_train, resp_train, params)
 
 
 if __name__ == "__main__":
