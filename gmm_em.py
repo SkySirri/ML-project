@@ -3,9 +3,9 @@ import numpy as np
 import pandas as pd
 from scipy.linalg import solve_triangular  # linear algebra only
 
-SEED = 69
-K_VALUES = range(3, 5)   # numbers of components to try
-N_INIT = 5               # random restarts per K
+SEED = 6969
+K_VALUES = range(1, 20)   # numbers of components to try
+N_INIT = 3               # random restarts per K
 MAX_ITER = 200           # iteration limit
 TOL = 1e-4               # threshold on change in mean log-likelihood per row
 REG_COVAR = 1e-6         # added to covariance diagonals (features are standardized)
@@ -13,35 +13,40 @@ EXCLUDE = []             # column names to leave out of the model, e.g. a label 
 
 
 # ---------------------------------------------------------------- preprocessing
+def check_numeric(df, name):
+    """Raise ValueError at the first value that is not a finite integer or real number."""
+    if df.empty:
+        raise ValueError(f"{name}.csv has no data")
+    for column in df.columns:
+        values = df[column]
+        if pd.api.types.is_bool_dtype(values):  # True/False are not accepted
+            bad = np.ones(len(values), dtype=bool)
+        else:
+            numbers = pd.to_numeric(values, errors="coerce").to_numpy(dtype=float)
+            bad = ~np.isfinite(numbers)
+        if bad.any():
+            row = int(np.argmax(bad))
+            raise ValueError(f"{name}.csv, column '{column}', data row {row + 1}: "
+                             f"non-numeric, missing or infinite value '{values.iloc[row]}'")
+
+
 def fit_preprocessor(df):
-    """Learn column selection, imputation and scaling from the training data only."""
-    df = df.drop(columns=EXCLUDE)
-    numeric = df.select_dtypes(include=["number", "bool"]).astype(float)
-    skipped = [c for c in df.columns if c not in numeric.columns]
-    if skipped:
-        print(f"Skipping non-numeric columns: {skipped}")
+    """Learn column selection and scaling from the training data only."""
+    numeric = df.drop(columns=EXCLUDE).astype(float)
+    mean, std = numeric.mean(), numeric.std(ddof=0)
 
-    numeric = numeric.replace([np.inf, -np.inf], np.nan)
-    median = numeric.median()
-    filled = numeric.fillna(median)
-    mean, std = filled.mean(), filled.std(ddof=0)
-
-    keep = std[std > 1e-12].index.tolist()  # also removes all-missing columns
+    keep = std[std > 1e-12].index.tolist()
     dropped = [c for c in numeric.columns if c not in keep]
     if dropped:
-        print(f"Dropping constant or empty columns: {dropped}")
+        print(f"Dropping constant columns: {dropped}")
     if not keep:
-        raise ValueError("No usable numeric columns")
-    return {"columns": keep, "median": median[keep], "mean": mean[keep], "std": std[keep]}
+        raise ValueError("No non-constant columns")
+    return {"columns": keep, "mean": mean[keep], "std": std[keep]}
 
 
-def transform(df, prep, name):
-    x = df[prep["columns"]].apply(pd.to_numeric, errors="coerce").astype(float)
-    x = x.replace([np.inf, -np.inf], np.nan)
-    n_missing = int(x.isna().sum().sum())
-    if n_missing:
-        print(f"{name}: imputing {n_missing} missing or invalid values with training medians")
-    return ((x.fillna(prep["median"]) - prep["mean"]) / prep["std"]).to_numpy()
+def transform(df, prep):
+    x = df[prep["columns"]].astype(float)
+    return ((x - prep["mean"]) / prep["std"]).to_numpy()
 
 
 # ------------------------------------------------------------------- EM pieces
@@ -162,6 +167,7 @@ def fit(X, k_total):
                key=lambda run: run["loglik"])
 
 
+# The Bayesian Information Criterion, only printed as a diagnostic
 def bic(loglik, k_total, n, d):
     n_params = (k_total - 1) + k_total * d + k_total * d * (d + 1) // 2
     return -2 * n * loglik + n_params * np.log(n)
@@ -169,10 +175,26 @@ def bic(loglik, k_total, n, d):
 
 # ------------------------------------------------------------------------ main
 def main():
-    names = ["gmm_train1", "gmm_validate1", "gmm_test1"]
+    names = ["gmm_train", "gmm_validate", "gmm_test"]
     frames = {name: pd.read_csv(f"{name}.csv") for name in names}
-    prep = fit_preprocessor(frames["gmm_train1"])
-    data = {name: transform(df, prep, name) for name, df in frames.items()}
+    for name, df in frames.items():  # validate every file before any fitting
+        check_numeric(df.drop(columns=EXCLUDE), name)
+
+    # ADDING NOISE, NOT SURE IF GOOD IDEA
+    train = frames["gmm_train"]
+    discrete = [c for c in train.columns if 2 <= train[c].nunique() <= 10]
+    print(f"Adding noise to: {discrete}")
+    noise = np.random.default_rng(SEED)
+    for name, df in frames.items():
+        df = df.astype(float)
+        for c in discrete:
+            step = np.diff(np.sort(train[c].unique())).min()
+            df[c] += noise.uniform(-step / 2, step / 2, len(df))
+        frames[name] = df
+    # -----------------------------
+
+    prep = fit_preprocessor(frames["gmm_train"])
+    data = {name: transform(df, prep) for name, df in frames.items()}
     X_train, X_val, X_test = (data[name] for name in names)
 
     n, d = X_train.shape
@@ -207,7 +229,7 @@ def main():
 
     np.savez("gmm_params.npz", weights=params["weights"], means=params["means"],
              covariances=params["covs"], columns=np.array(prep["columns"], dtype=str),
-             median=prep["median"].to_numpy(), scale_mean=prep["mean"].to_numpy(),
+             scale_mean=prep["mean"].to_numpy(),
              scale_std=prep["std"].to_numpy())
 
 
