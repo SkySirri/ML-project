@@ -1,10 +1,10 @@
 import pandas as pd
 
-INPUT_FILE = "complete_data.csv"
+INPUT_FILE = "complete_data_normalized.csv"
 SEED = 69  # change for a different random split
 
 # Column positions in INPUT_FILE, counting from 1
-OMIT = [1, 22, 23, 24]
+OMIT = [1, 7, 22, 23, 24]
 
 data = pd.read_csv(INPUT_FILE)
 
