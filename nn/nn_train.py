@@ -2,12 +2,13 @@
 Train the one-hidden-layer network (22 -> 32 ReLU -> 1 sigmoid) with mini-batch SGD.
 Everything numerical is plain NumPy; matplotlib is used only to draw the plots.
 
-Data: if no CSV is given, a synthetic stand-in for the airline survey is generated
-(see make_synthetic). To use real data:   python3 train.py --csv airline.csv
+Usage:   python3 train.py --csv airline.csv
 The CSV must be numeric, with a header row, 22 feature columns, and the 0/1
 satisfaction label in the LAST column. Rows containing missing values are dropped.
 """
 import argparse
+import os
+import warnings
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -16,54 +17,46 @@ import matplotlib.pyplot as plt
 from forward_pass import init_params, sigmoid, standardize
 from backprop import backward as backward_single, forward as forward_single
 
-OUT = "/mnt/user-data/outputs/"
-
 
 # ------------------------------------------------------------------- data
-def make_synthetic(n, seed=0):
-    """
-    Synthetic stand-in for the airline survey: 22 features on a 0-5 scale and a
-    binary label generated from a nonlinear (interaction-containing) rule plus noise.
-    Returns X (n, 22), y (n,), and the true P(y=1) so the best achievable accuracy
-    on this data can be computed.
-    """
-    rng = np.random.default_rng(seed)
-    gender = 5.0 * rng.integers(0, 2, n)
-    loyal = 5.0 * (rng.random(n) < 0.8)                  # customer type
-    age = np.clip(rng.normal(2.4, 1.0, n), 0, 5)
-    business_trip = 5.0 * (rng.random(n) < 0.65)         # type of travel
-    cls = rng.choice([0.0, 2.5, 5.0], n, p=[0.45, 0.07, 0.48])  # eco / eco plus / business
-    distance = np.clip(rng.lognormal(0.3, 0.7, n), 0, 5)
-    dep_delay = np.clip(rng.exponential(0.35, n), 0, 5)
-    arr_delay = np.clip(dep_delay + rng.normal(0, 0.15, n), 0, 5)
-
-    mood = rng.normal(0, 0.8, (n, 1))                    # shared per-customer tendency
-    base = rng.uniform(2.6, 3.6, 14)
-    R = np.clip(np.round(base + mood + rng.normal(0, 1.0, (n, 14))), 1, 5)
-    na = rng.random((n, 14)) < 0.03                      # 0 = "not applicable"
-    R[na] = 0.0
-    # column order: wifi, dep/arr time, booking, gate, food, online boarding, seat,
-    # entertainment, on-board, legroom, baggage, check-in, inflight service, cleanliness
-    c = np.where(R > 0, R - 3.0, 0.0)                    # centered; N/A contributes 0
-
-    s = (0.60 * c[:, 0] + 0.55 * c[:, 5] + 0.40 * c[:, 7] + 0.30 * c[:, 6]
-         + 0.25 * c[:, 8] + 0.20 * c[:, 9] + 0.15 * c[:, 13] + 0.15 * c[:, 11]
-         + 1.0 * (loyal / 5) + 1.6 * (cls / 5) - 0.8 * (1 - cls / 5)
-         + 0.8 * (business_trip / 5) - 0.9 * arr_delay
-         + 0.25 * c[:, 5] * (loyal / 5)                  # interactions
-         - 0.35 * c[:, 0] * (business_trip / 5) * (cls == 0))
-    s = 1.4 * (s - np.quantile(s, 0.55))                # ~45% positive class
-    p_true = 1.0 / (1.0 + np.exp(-s))
-    y = (rng.random(n) < p_true).astype(float)
-    X = np.column_stack([gender, loyal, age, business_trip, cls, distance,
-                         dep_delay, arr_delay, R])
-    return X, y, p_true
-
-
 def load_csv(path):
-    data = np.genfromtxt(path, delimiter=",", skip_header=1)
-    data = data[~np.isnan(data).any(axis=1)]
-    return data[:, :-1], data[:, -1]
+    """Load and validate the dataset. Raises ValueError with a helpful message on bad input."""
+    if not os.path.isfile(path):
+        raise ValueError("file not found: %r. Check the path (it should point to a .csv file)." % path)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        data = np.genfromtxt(path, delimiter=",", skip_header=1, ndmin=2)
+    if data.size == 0:
+        raise ValueError("%r has no data rows. Expected a header row followed by numeric rows." % path)
+    n_cols = data.shape[1]
+    if n_cols < 2:
+        raise ValueError("found only %d column. Expected 22 feature columns followed by the 0/1 label "
+                         "column, comma-separated." % n_cols)
+
+    finite = np.isfinite(data).all(axis=1)
+    if not finite.any():
+        text_cols = np.where(~np.isfinite(data).any(axis=0))[0].tolist()
+        raise ValueError("no usable rows: every row has a missing or non-numeric value. Columns with no "
+                         "numeric values (0-based): %s. All columns must be numeric, so encode categories "
+                         "first (e.g. Male=0, Female=1)." % text_cols)
+    if not finite.all():
+        print("note: dropped %d of %d rows with missing or non-numeric values."
+              % ((~finite).sum(), len(finite)))
+    data = data[finite]
+
+    labels = data[:, -1]
+    if not np.isin(labels, (0.0, 1.0)).all():
+        raise ValueError("the last column must be the satisfaction label coded 0/1, but it contains values "
+                         "such as %s. Put the label in the last column and encode it as 0/1."
+                         % np.unique(labels)[:5].tolist())
+    n_pos = int(labels.sum()); n_neg = len(labels) - n_pos
+    if len(labels) < 100 or min(n_pos, n_neg) < 20:
+        raise ValueError("not enough data to split into train/validation/test: %d rows (%d label 1, %d "
+                         "label 0). Need at least 100 rows and 20 of each class." % (len(labels), n_pos, n_neg))
+    if n_cols - 1 != 22:
+        print("note: expected 22 feature columns, found %d; the input layer will be sized to %d."
+              % (n_cols - 1, n_cols - 1))
+    return data[:, :-1], labels
 
 
 def stratified_split(y, fracs, rng):
@@ -155,21 +148,21 @@ def train(params, Xtr, ytr, Xva, yva, lr, batch_size, max_epochs, patience,
 
 # --------------------------------------------------------------------------- main
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--csv", default=None)
+    ap = argparse.ArgumentParser(
+        description="Train a one-hidden-layer neural network (from scratch, NumPy) to predict "
+                    "airline customer satisfaction.",
+        epilog="CSV format: a header row, then numeric rows with 22 feature columns followed by the "
+               "0/1 satisfaction label as the LAST column. Rows with missing values are dropped.",
+        formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--csv", required=True, metavar="FILE", help="path to the dataset CSV")
     args = ap.parse_args()
 
     rng = np.random.default_rng(0)
-    if args.csv:
-        X, y = load_csv(args.csv); p_true = None
-        print("loaded", X.shape)
-    else:
-        X, y, p_true = make_synthetic(130_000, seed=0)
-        print("synthetic data:", X.shape, " fraction satisfied = %.3f" % y.mean())
-        print("best possible accuracy on this synthetic data (Bayes) = %.4f"
-              % np.mean((p_true >= 0.5) == (y == 1)))
-        print("lowest possible loss on this synthetic data (Bayes)    = %.4f"
-              % -np.mean(y * np.log(p_true) + (1 - y) * np.log(1 - p_true)))
+    try:
+        X, y = load_csv(args.csv)
+    except ValueError as e:
+        ap.error(str(e))
+    print("loaded", X.shape, " fraction satisfied = %.3f" % y.mean())
 
     itr, iva, ite = stratified_split(y, (0.70, 0.15, 0.15), rng)
     mu, sd = X[itr].mean(axis=0), X[itr].std(axis=0)         # training statistics only
@@ -211,7 +204,7 @@ if __name__ == "__main__":
     ax.set_xlabel("epoch"); ax.set_ylabel("validation loss (BCE)")
     ax.set_title("Learning-rate sweep (batch size %d, constant lr)" % BATCH)
     ax.legend(); ax.grid(alpha=0.3); fig.tight_layout()
-    fig.savefig(OUT + "lr_sweep.png", dpi=150); plt.close(fig)
+    fig.savefig("lr_sweep.png", dpi=150); plt.close(fig)
 
     stable = [l for l in lrs if np.all(np.isfinite(sweep[l]))]   # drop diverged runs
     print("diverged (NaN) learning rates:", [l for l in lrs if l not in stable])
@@ -249,5 +242,5 @@ if __name__ == "__main__":
     axs[2].set_title("Learning rate (halved on plateau)"); axs[2].set_xlabel("epoch")
     for a in axs:
         a.grid(alpha=0.3)
-    fig.tight_layout(); fig.savefig(OUT + "training_curves.png", dpi=150); plt.close(fig)
+    fig.tight_layout(); fig.savefig("training_curves.png", dpi=150); plt.close(fig)
     print("saved lr_sweep.png and training_curves.png")
