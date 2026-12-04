@@ -110,12 +110,12 @@ From one recorded run; small differences may occur across environments.
 - Experiments: 393 rows with missing or non-numeric values dropped, leaving 129,487;
   19,425 test rows.
 
-| Model | Accuracy | AUC | Log loss |
+| Model | Accuracy | Log loss |
 |---|---|---|---|
-| Majority | 0.5655 | 0.5000 | 0.6845 |
-| M1 | 0.9539 | 0.9919 | 0.1103 |
-| V1 | 0.7979 | 0.8519 | 0.4477 |
-| V2 | 0.9533 | 0.9914 | 0.1125 |
+| Majority | 0.5655 | 0.6845 |
+| M1 | 0.9539 | 0.1103 |
+| V1 | 0.7979 | 0.4477 |
+| V2 | 0.9533 | 0.1125 |
 
 ## Reports
 
