@@ -111,7 +111,7 @@ From one recorded run; small differences may occur across environments.
   19,425 test rows.
 
 | Model | Accuracy | Log loss |
-|---|---|---|---|
+|---|---|---|
 | Majority | 0.5655 | 0.6845 |
 | M1 | 0.9539 | 0.1103 |
 | V1 | 0.7979 | 0.4477 |
