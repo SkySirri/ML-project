@@ -5,6 +5,9 @@ Everything numerical is plain NumPy; matplotlib is used only to draw the plots.
 Usage:   python3 train.py --csv airline.csv
 The CSV must be numeric, with a header row, 22 feature columns, and the 0/1
 satisfaction label in the LAST column. Rows containing missing values are dropped.
+
+Writes test_predictions.csv (columns row, y, p) to the current directory. "row" is the
+zero-based data-row position in the input CSV, not counting the header.
 """
 import argparse
 import os
@@ -19,8 +22,9 @@ from backprop import backward as backward_single, forward as forward_single
 
 
 # ------------------------------------------------------------------- data
-def load_csv(path):
-    """Load and validate the dataset. Raises ValueError with a helpful message on bad input."""
+def load_csv(path, return_rows=False):
+    """Load and validate the dataset. Raises ValueError with a helpful message on bad input.
+    With return_rows=True, also return each kept example's data-row position in the file."""
     if not os.path.isfile(path):
         raise ValueError("file not found: %r. Check the path (it should point to a .csv file)." % path)
     with warnings.catch_warnings():
@@ -56,6 +60,8 @@ def load_csv(path):
     if n_cols - 1 != 22:
         print("note: expected 22 feature columns, found %d; the input layer will be sized to %d."
               % (n_cols - 1, n_cols - 1))
+    if return_rows:
+        return data[:, :-1], labels, np.flatnonzero(finite)
     return data[:, :-1], labels
 
 
@@ -159,7 +165,7 @@ if __name__ == "__main__":
 
     rng = np.random.default_rng(0)
     try:
-        X, y = load_csv(args.csv)
+        X, y, rows = load_csv(args.csv, return_rows=True)
     except ValueError as e:
         ap.error(str(e))
     print("loaded", X.shape, " fraction satisfied = %.3f" % y.mean())
@@ -222,6 +228,8 @@ if __name__ == "__main__":
     vl, va = evaluate(Xva, yva, params)
     el, ea = evaluate(Xte, yte, params)                       # test set used exactly once
     Pte = forward_batch(Xte, params)[0].ravel()
+    np.savetxt("test_predictions.csv", np.column_stack([rows[ite], yte, Pte]), delimiter=",",
+               header="row,y,p", comments="", fmt=["%d", "%d", "%.17g"])
     print("\nbest epoch %d" % best["epoch"])
     print("train: loss %.4f acc %.4f" % (tl, ta))
     print("val:   loss %.4f acc %.4f" % (vl, va))
@@ -246,4 +254,4 @@ if __name__ == "__main__":
     for a in axs:
         a.grid(alpha=0.3)
     fig.tight_layout(); fig.savefig("training_curves.png", dpi=150); plt.close(fig)
-    print("saved lr_sweep.png and training_curves.png")
+    print("saved test_predictions.csv, lr_sweep.png and training_curves.png")
