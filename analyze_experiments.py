@@ -27,10 +27,9 @@ def load_predictions(rows):
 def metrics(y, p, predicted):
     n1 = y.sum()
     n0 = len(y) - n1
-    auc = (rankdata(p)[y == 1].sum() - n1 * (n1 + 1) / 2) / (n1 * n0)
     q = np.clip(p, 1e-12, 1 - 1e-12)
     log_loss = -np.mean(y * np.log(q) + (1 - y) * np.log(1 - q))
-    return {"accuracy": np.mean(predicted == y), "auc": auc, "log_loss": log_loss}
+    return {"accuracy": np.mean(predicted == y), "log_loss": log_loss}
 
 
 def main():

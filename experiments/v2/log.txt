@@ -37,6 +37,6 @@ early stop at epoch 80 (best epoch 68)
 best epoch 68
 train: loss 0.1015 acc 0.9584
 val:   loss 0.1137 acc 0.9536
-test:  loss 0.1125 acc 0.9533  AUC 0.9914
+test:  loss 0.1125 acc 0.9533
 majority-class baseline accuracy on test: 0.5655
 saved test_predictions.csv, lr_sweep.png and training_curves.png
