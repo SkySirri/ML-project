@@ -56,8 +56,7 @@ delays or satisfaction).
 
 To generate the necessary files, run
 ```bash
-cd gmm
-python3 gmm_split_data.py
+python3 gmm/gmm_split_data.py
 ```
 
 ### 3. Fit the GMM

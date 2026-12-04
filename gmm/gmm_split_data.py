@@ -1,6 +1,19 @@
 import pandas as pd
+from pathlib import Path
 
-INPUT_FILE = "../complete_data_normalized.csv"
+
+ROOT = Path(__file__).resolve().parent.parent
+#sys.path.insert(0, str(ROOT / "gmm"))
+
+DATA = ROOT / "complete_data_normalized.csv"
+
+
+
+
+
+
+
+INPUT_FILE = ROOT / "complete_data_normalized.csv"
 SEED = 69  # change for a different random split
 
 # Column positions in INPUT_FILE, counting from 1
