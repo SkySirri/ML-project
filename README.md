@@ -88,6 +88,8 @@ python3 error_analysis.py
 
 To train on another CSV (numeric, header row, 0/1 label last):
 `python3 nn/train.py --csv FILE`. Outputs go to the current directory.
+Note that the nn/train.py performs the data split internally from the complete 
+normalized csv, it does not output separate csv's for training/validation/test data.
 
 ## Outputs
 

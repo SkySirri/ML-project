@@ -20,7 +20,7 @@ SILHOUETTE_SAMPLE = 10000  # training rows used for the silhouette score
 NAMES = ["gmm_train", "gmm_validate", "gmm_test"]
 COLORS = ["#257de0", "#f2a600", "#008a17", "#ee7fac"]  # checked for color-blind separation
 MARKERS = ["o", "s", "^", "D"]                         # so color is not the only cue
-PLOT_FILE = "2_pca.png"
+PLOT_FILE = "gmm_k4_pca.png"
 
 
 def load_data():

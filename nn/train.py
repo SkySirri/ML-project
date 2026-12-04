@@ -100,14 +100,6 @@ def evaluate(X, y, params):
     y2 = y.reshape(-1, 1)
     return bce_logits(Z2, y2), np.mean((P >= 0.5) == (y2 == 1))
 
-def auc(scores, y):
-    """Area under the ROC curve via the rank-sum (Mann-Whitney) formula."""
-    ranks = np.empty(len(scores))
-    ranks[np.argsort(scores)] = np.arange(1, len(scores) + 1)
-    n_pos = y.sum(); n_neg = len(y) - n_pos
-    return (ranks[y == 1].sum() - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg)
-
-
 # --------------------------------------------------------------------- training
 def train(params, Xtr, ytr, Xva, yva, lr, batch_size, max_epochs, patience,
           lr_patience, lr_factor, min_delta, rng, verbose=False):
@@ -233,7 +225,7 @@ if __name__ == "__main__":
     print("\nbest epoch %d" % best["epoch"])
     print("train: loss %.4f acc %.4f" % (tl, ta))
     print("val:   loss %.4f acc %.4f" % (vl, va))
-    print("test:  loss %.4f acc %.4f  AUC %.4f" % (el, ea, auc(Pte, yte)))
+    print("test:  loss %.4f acc %.4f" % (el, ea))
     maj = max(yte.mean(), 1 - yte.mean())
     print("majority-class baseline accuracy on test: %.4f" % maj)
 
