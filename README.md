@@ -19,11 +19,8 @@ The combined data should have 129,880 rows. The data files are inputs and are no
 
 ## Environment
 
-Python 3 (developed with 3.13).
-
+Python 3 (developed with 3.13). Make sure you have all the relevant dependencies by running:
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
 pip install numpy pandas scipy matplotlib scikit-learn
 ```
 
