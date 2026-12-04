@@ -74,7 +74,7 @@ def main():
     for name, x in inputs.items():
         pd.concat([x, y], axis=1).to_csv(OUT / f"{name}.csv", index=False)  # label last
         print(f"experiments/{name}.csv: {len(x)} rows, {x.shape[1]} features")
-    pd.DataFrame({"source_row": features.index, "cluster": resp.argmax(axis=1),
+    pd.DataFrame({"source_row": features.index, "cluster": resp.argmax(axis=1), # points are attributed to the cluster w largest probability
                   "label": y.to_numpy()}).to_csv(OUT / "rows.csv", index=False)
 
 
