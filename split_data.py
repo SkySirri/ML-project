@@ -19,12 +19,12 @@ shuffled = data.sample(frac=1, random_state=SEED).reset_index(drop=True)
 
 n = len(shuffled)
 n_train = round(n * 0.7)
-n_validate = round(n * 0.2)
+n_validate = round(n * 0.15)
 
 splits = {
-    "gmm_train.csv": shuffled.iloc[:n_train],
-    "gmm_validate.csv": shuffled.iloc[n_train:n_train + n_validate],
-    "gmm_test.csv": shuffled.iloc[n_train + n_validate:],  # remainder, about 10%
+    "nn_train.csv": shuffled.iloc[:n_train],
+    "nn_validate.csv": shuffled.iloc[n_train:n_train + n_validate],
+    "nn_test.csv": shuffled.iloc[n_train + n_validate:],  # remainder, about 10%
 }
 
 for filename, df in splits.items():
