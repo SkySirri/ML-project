@@ -24,7 +24,6 @@ pip install numpy pandas scipy matplotlib scikit-learn
 ```
 
 scikit-learn is used only for checks and comparison metrics, not for the GMM or network models.
-A LaTeX installation is needed only to compile the write-ups.
 
 ## Layout
 
@@ -116,13 +115,3 @@ From one recorded run; small differences may occur across environments.
 | M1 | 0.9539 | 0.1103 |
 | V1 | 0.7979 | 0.4477 |
 | V2 | 0.9533 | 0.1125 |
-
-## Reports
-
-`results.tex` and `error_analysis.tex` contain the write-ups. Compile `error_analysis.tex` from the
-project root with `pdflatex` so that it finds `experiments/error_analysis.png`.
-
-## Limitations
-
-Results use one training seed and one network split. The GMM and network use different splits, so
-some network test rows contributed to the unsupervised GMM fit.
