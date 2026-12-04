@@ -4,6 +4,10 @@ Can a small set of profiles characterize subpopulations of airline customers? Th
 from-scratch Gaussian mixture model (GMM) and relates its clusters to a from-scratch NumPy neural
 network that predicts satisfaction.
 
+## Report
+
+Take a look at the file `final_project_report.pdf` for the summary of my results and findings.
+
 ## Dataset
 
 Source: [Airline Passenger Satisfaction (Kaggle)](https://www.kaggle.com/teejmahal20/airline-passenger-satisfaction)
