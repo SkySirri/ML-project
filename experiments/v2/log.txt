@@ -1,0 +1,42 @@
+note: expected 22 feature columns, found 26; the input layer will be sized to 26.
+loaded (129487, 26)  fraction satisfied = 0.434
+split sizes train/val/test: 90640 19422 19425  positive rate: 0.434 / 0.435 / 0.434
+batched vs single-example gradients, max abs diff: 2.22e-16
+initial loss 0.7360 (ln 2 = 0.6931)
+
+lr 0.01    val loss after 1 / 5 / 15 epochs: 0.3963 / 0.3215 / 0.2297
+lr 0.03    val loss after 1 / 5 / 15 epochs: 0.3469 / 0.2298 / 0.1749
+lr 0.1     val loss after 1 / 5 / 15 epochs: 0.2672 / 0.1717 / 0.1489
+lr 0.3     val loss after 1 / 5 / 15 epochs: 0.1939 / 0.1499 / 0.1389
+lr 1       val loss after 1 / 5 / 15 epochs: 0.2297 / 0.1567 / 0.4087
+lr 3       val loss after 1 / 5 / 15 epochs: 0.3416 / 0.2417 / 9.2392
+lr 10      val loss after 1 / 5 / 15 epochs: nan / nan / nan
+diverged (NaN) learning rates: [10.0]
+
+chosen initial learning rate: 0.3 
+
+epoch   1  lr 0.3000  train 0.1879 / 0.9242  val 0.1937 / 0.9219
+epoch   5  lr 0.3000  train 0.2479 / 0.9190  val 0.2550 / 0.9138
+epoch  10  lr 0.3000  train 0.1580 / 0.9426  val 0.1714 / 0.9384
+epoch  15  lr 0.3000  train 0.1190 / 0.9522  val 0.1302 / 0.9469
+epoch  20  lr 0.3000  train 0.1144 / 0.9530  val 0.1241 / 0.9495
+epoch  25  lr 0.3000  train 0.1104 / 0.9556  val 0.1224 / 0.9514
+epoch  30  lr 0.1500  train 0.1070 / 0.9559  val 0.1200 / 0.9515
+epoch  35  lr 0.0750  train 0.1039 / 0.9573  val 0.1156 / 0.9527
+epoch  40  lr 0.0750  train 0.1031 / 0.9577  val 0.1155 / 0.9536
+epoch  45  lr 0.0375  train 0.1026 / 0.9578  val 0.1148 / 0.9544
+epoch  50  lr 0.0187  train 0.1020 / 0.9580  val 0.1143 / 0.9536
+epoch  55  lr 0.0187  train 0.1018 / 0.9580  val 0.1139 / 0.9537
+epoch  60  lr 0.0187  train 0.1019 / 0.9579  val 0.1137 / 0.9537
+epoch  65  lr 0.0047  train 0.1015 / 0.9583  val 0.1137 / 0.9532
+epoch  70  lr 0.0047  train 0.1015 / 0.9583  val 0.1137 / 0.9537
+epoch  75  lr 0.0023  train 0.1015 / 0.9581  val 0.1137 / 0.9536
+epoch  80  lr 0.0012  train 0.1014 / 0.9582  val 0.1137 / 0.9538
+early stop at epoch 80 (best epoch 68)
+
+best epoch 68
+train: loss 0.1015 acc 0.9584
+val:   loss 0.1137 acc 0.9536
+test:  loss 0.1125 acc 0.9533  AUC 0.9914
+majority-class baseline accuracy on test: 0.5655
+saved test_predictions.csv, lr_sweep.png and training_curves.png
