@@ -231,15 +231,18 @@ if __name__ == "__main__":
 
     # ---- training-behaviour plots ----
     ep = np.arange(1, len(hist["val_loss"]) + 1)
-    fig, axs = plt.subplots(1, 3, figsize=(14, 4))
+    fig, axs = plt.subplots(3, 1, figsize=(7, 11))
     axs[0].plot(ep, hist["train_loss"], label="train"); axs[0].plot(ep, hist["val_loss"], label="validation")
     axs[0].axvline(best["epoch"], color="gray", ls="--", lw=1, label="best epoch (restored)")
-    axs[0].set_title("Loss (binary cross-entropy)"); axs[0].set_xlabel("epoch"); axs[0].legend()
+    axs[0].set_title("Loss (binary cross-entropy)"); axs[0].set_xlabel("epoch")
+    axs[0].set_ylabel("binary cross-entropy loss"); axs[0].legend()
     axs[1].plot(ep, hist["train_acc"], label="train"); axs[1].plot(ep, hist["val_acc"], label="validation")
     axs[1].axvline(best["epoch"], color="gray", ls="--", lw=1)
-    axs[1].set_title("Accuracy"); axs[1].set_xlabel("epoch"); axs[1].legend()
+    axs[1].set_title("Accuracy"); axs[1].set_xlabel("epoch")
+    axs[1].set_ylabel("accuracy (fraction correct)"); axs[1].legend()
     axs[2].plot(ep, hist["lr"]); axs[2].set_yscale("log")
     axs[2].set_title("Learning rate (halved on plateau)"); axs[2].set_xlabel("epoch")
+    axs[2].set_ylabel("learning rate (log scale)")
     for a in axs:
         a.grid(alpha=0.3)
     fig.tight_layout(); fig.savefig("training_curves.png", dpi=150); plt.close(fig)
